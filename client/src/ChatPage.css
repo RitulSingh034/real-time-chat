@@ -1,0 +1,374 @@
+
+/* ================================
+   MAIN CHAT CONTAINER
+================================ */
+
+.chat-container {
+  width: 100%;
+  max-width: 750px;
+  height: 85vh;
+  margin: 30px auto;
+
+  display: flex;
+  flex-direction: column;
+
+  background: #fff5fa;
+  border-radius: 20px;
+  overflow: hidden;
+
+  box-shadow: 0 5px 25px rgba(225, 105, 165, 0.15);
+}
+
+
+/* ================================
+   HEADER
+================================ */
+
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 18px 24px;
+
+  background: linear-gradient(
+    120deg,
+    #ff8fbd,
+    #d98bff
+  );
+
+  color: white;
+}
+
+.chat-header h1 {
+  margin: 0;
+  letter-spacing: 1px;
+  font-size: 24px;
+}
+
+.chat-header button {
+  padding: 9px 16px;
+
+  border: none;
+  border-radius: 20px;
+
+  background: white;
+  color: #d94d91;
+
+  cursor: pointer;
+  font-weight: bold;
+
+  transition: 0.2s ease;
+}
+
+.chat-header button:hover {
+  background: #fff0f7;
+  transform: scale(1.05);
+}
+
+
+/* ================================
+   CHAT BACKGROUND
+================================ */
+
+.messages-container {
+  flex: 1;
+  min-height: 0;
+
+  padding: 20px;
+  overflow-y: auto;
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  background-color: #fff5f8;
+  background-image: url("./assets/leaf-wallpaper.png");
+  background-size: 400px;
+  background-repeat: repeat;
+  background-position: center;
+}
+
+
+/* ================================
+   SUNFLOWER MESSAGE BUBBLES
+================================ */
+
+.message {
+  width: 180px;
+  min-height: 155px;
+  max-width: 180px;
+  flex-shrink: 0;
+
+  padding: 48px 35px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  background-color: transparent;
+
+  background-image:
+
+    /* Pink flower centre */
+    radial-gradient(
+      circle at 50% 50%,
+      #ffacd0 0%,
+      #f78fbd 34%,
+      transparent 35%
+    ),
+
+    /* Top petal */
+    radial-gradient(
+      ellipse 18% 34% at 50% 13%,
+      #ffe45c 85%,
+      transparent 100%
+    ),
+
+    /* Top right petal */
+    radial-gradient(
+      ellipse 18% 34% at 75% 25%,
+      #ffd83d 85%,
+      transparent 100%
+    ),
+
+    /* Right petal */
+    radial-gradient(
+      ellipse 18% 34% at 87% 50%,
+      #ffe45c 85%,
+      transparent 100%
+    ),
+
+    /* Bottom right petal */
+    radial-gradient(
+      ellipse 18% 34% at 75% 75%,
+      #ffd83d 85%,
+      transparent 100%
+    ),
+
+    /* Bottom petal */
+    radial-gradient(
+      ellipse 18% 34% at 50% 87%,
+      #ffe45c 85%,
+      transparent 100%
+    ),
+
+    /* Bottom left petal */
+    radial-gradient(
+      ellipse 18% 34% at 25% 75%,
+      #ffd83d 85%,
+      transparent 100%
+    ),
+
+    /* Left petal */
+    radial-gradient(
+      ellipse 18% 34% at 13% 50%,
+      #ffe45c 85%,
+      transparent 100%
+    ),
+
+    /* Top left petal */
+    radial-gradient(
+      ellipse 18% 34% at 25% 25%,
+      #ffd83d 85%,
+      transparent 100%
+    );
+
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+
+  color: #78234f;
+
+  filter: drop-shadow(
+    0 4px 5px rgba(190, 110, 130, 0.2)
+  );
+}
+
+
+/* ================================
+   YOUR MESSAGES - RIGHT SIDE
+================================ */
+
+.own-message {
+  align-self: flex-end;
+}
+
+
+/* ================================
+   RECEIVED MESSAGES - LEFT SIDE
+================================ */
+
+.other-message {
+  align-self: flex-start;
+}
+
+
+/* ================================
+   SENDER NAME
+================================ */
+
+.message-sender {
+  color: #84234f;
+
+  font-size: 12px;
+  font-weight: bold;
+
+  margin-bottom: 5px;
+}
+
+
+/* ================================
+   MESSAGE TEXT
+================================ */
+
+.message-text {
+  color: #70204b;
+
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.4;
+
+  margin: 0;
+
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+
+/* ================================
+   MESSAGE TIME
+================================ */
+
+.message-time {
+  color: #8d315f;
+
+  font-size: 10px;
+  margin-top: 6px;
+}
+
+
+/* ================================
+   MESSAGE INPUT AREA
+================================ */
+
+.message-form {
+  display: flex;
+  gap: 10px;
+
+  padding: 16px;
+
+  background: #fff0f7;
+}
+
+.message-form input {
+  flex: 1;
+  min-width: 0;
+
+  padding: 12px;
+
+  border: 1px solid #f3b8d5;
+  border-radius: 20px;
+
+  outline: none;
+  background: white;
+
+  font-size: 14px;
+}
+
+.message-form input:focus {
+  border-color: #e879b2;
+  box-shadow: 0 0 5px rgba(232, 121, 178, 0.2);
+}
+
+.message-form button {
+  padding: 12px 22px;
+
+  border: none;
+  border-radius: 20px;
+
+  background: linear-gradient(
+    120deg,
+    #f47eae,
+    #c77bea
+  );
+
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+
+  transition: 0.2s ease;
+}
+
+.message-form button:hover {
+  transform: scale(1.04);
+  box-shadow: 0 3px 10px rgba(199, 123, 234, 0.25);
+}
+
+
+/* ================================
+   SCROLLBAR
+================================ */
+
+.messages-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.messages-container::-webkit-scrollbar-thumb {
+  background: #edafd0;
+  border-radius: 10px;
+}
+
+.messages-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+/* ================================
+   MOBILE RESPONSIVENESS
+================================ */
+
+@media (max-width: 600px) {
+  .chat-container {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .chat-header {
+    padding: 15px 18px;
+  }
+
+  .chat-header h1 {
+    font-size: 21px;
+  }
+
+  .messages-container {
+    padding: 12px;
+    gap: 14px;
+  }
+
+  .message {
+    width: 160px;
+    min-height: 145px;
+    max-width: 160px;
+
+    padding: 40px 28px;
+  }
+
+  .message-form {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .message-form button {
+    padding: 12px 17px;
+  }
+}

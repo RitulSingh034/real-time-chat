@@ -1,0 +1,143 @@
+
+.app-container {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background: #fff9f5;
+}
+
+.chat-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid #f0e4e8;
+  padding: 20px;
+}
+
+.sidebar-heading {
+  margin-bottom: 20px;
+}
+
+.sidebar-heading h2 {
+  color: #b64d78;
+  margin: 0;
+}
+
+.sidebar-heading p {
+  color: #999;
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.conversation-section {
+  margin-top: 25px;
+}
+
+.conversation-section h3 {
+  color: #555;
+  font-size: 15px;
+  margin-bottom: 15px;
+}
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.conversation-item:hover {
+  background: #fff1f5;
+}
+
+.active-conversation {
+  background: #ffe8f0;
+}
+
+.conversation-avatar {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 50%;
+  background: #f6c9d9;
+  color: #8e3158;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.conversation-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.conversation-details strong {
+  color: #333;
+  font-size: 14px;
+}
+
+.conversation-details p {
+  color: #888;
+  font-size: 12px;
+  margin: 5px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.empty-conversations {
+  color: #999;
+  font-size: 13px;
+}
+
+.chat-main {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chat-main .chat-container {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.welcome-screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  color: #555;
+}
+
+.welcome-screen h1 {
+  color: #b64d78;
+}
+
+.welcome-screen p {
+  color: #999;
+}
+
+@media (max-width: 700px) {
+  .app-container {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-sidebar {
+    display: none;
+  }
+}
