@@ -8,14 +8,14 @@ export const createConversation = async (req, res) => {
     const { receiverId } = req.body;
     const senderId = req.user.id;
 
-    // Check receiver ID
+    // CHECK RECEIVER ID
     if (!receiverId) {
       return res.status(400).json({
         message: "Receiver ID is required",
       });
     }
 
-    // Check whether receiver exists
+    // CHECK WHETHER RECEIVER EXISTS
     const receiver = await User.findById(receiverId);
 
     if (!receiver) {
@@ -24,18 +24,21 @@ export const createConversation = async (req, res) => {
       });
     }
 
-    // Prevent chatting with yourself
+    // PREVENT CHATTING WITH YOURSELF
     if (senderId === receiverId) {
       return res.status(400).json({
         message: "You cannot chat with yourself",
       });
     }
 
-    // Check whether conversation already exists
+    // CHECK WHETHER CONVERSATION ALREADY EXISTS
     let conversation = await Conversation.findOne({
       members: { $all: [senderId, receiverId], $size: 2 },
       isGroup: false,
-    }).populate("members", "username email profilePicture lastSeen");
+    }).populate(
+      "members",
+      "username email profilePicture lastSeen"
+    );
 
     if (conversation) {
       return res.status(200).json({
@@ -44,7 +47,7 @@ export const createConversation = async (req, res) => {
       });
     }
 
-    // Create new conversation
+    // CREATE NEW CONVERSATION
     conversation = await Conversation.create({
       members: [senderId, receiverId],
       isGroup: false,
@@ -59,15 +62,14 @@ export const createConversation = async (req, res) => {
       message: "Conversation created successfully",
       conversation,
     });
-
   } catch (error) {
     return res.status(500).json({
       message: "Failed to create conversation",
       error: error.message,
     });
   }
-  
 };
+
 // GET ALL MY CONVERSATIONS
 export const getMyConversations = async (req, res) => {
   try {
@@ -76,7 +78,10 @@ export const getMyConversations = async (req, res) => {
     const conversations = await Conversation.find({
       members: userId,
     })
-      .populate("members", "username email profilePicture")
+      .populate(
+        "members",
+        "username email profilePicture lastSeen"
+      )
       .populate({
         path: "lastMessage",
         populate: {

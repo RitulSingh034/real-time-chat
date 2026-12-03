@@ -63,7 +63,8 @@ const initializeSocket = (server) => {
     socket.emit("onlineUsers", Array.from(onlineUsers.keys()));
 
     // JOIN CONVERSATION
-    socket.on("joinConversation", async (conversationId) => {
+    socket.on("joinConversation", async (conversationId, callback) => {
+      console.log("READ EVENT RECEIVED:", conversationId, socket.userId);
       try {
         const conversation = await Conversation.findById(conversationId);
 
@@ -84,10 +85,91 @@ const initializeSocket = (server) => {
         }
 
         socket.join(conversationId);
+        if (typeof callback === "function") {
+          callback();
+        }
       } catch (error) {
         console.error("Join conversation error:", error);
       }
     });
+
+    // TYPING INDICATOR
+    socket.on("typing", (conversationId) => {
+      if (!socket.rooms.has(conversationId)) return;
+
+      socket.to(conversationId).emit("userTyping", {
+        userId: socket.userId,
+        conversationId,
+      });
+    });
+
+    // STOP TYPING INDICATOR
+    socket.on("stopTyping", (conversationId) => {
+      if (!socket.rooms.has(conversationId)) return;
+
+      socket.to(conversationId).emit("userStoppedTyping", {
+        userId: socket.userId,
+        conversationId,
+      });
+    });
+
+    // MESSAGE READ RECEIPT
+    socket.on("markMessagesRead", async (conversationId) => {
+      try {
+        if (
+          typeof conversationId !== "string" ||
+          !socket.rooms.has(conversationId)
+        ) {
+          return;
+        }
+
+        const conversation = await Conversation.findById(conversationId);
+
+        if (!conversation) return;
+
+        const isMember = conversation.members.some(
+          (memberId) => memberId.toString() === socket.userId
+        );
+
+        if (!isMember) return;
+
+        await Message.updateMany(
+          {
+            conversationId,
+            sender: { $ne: socket.userId },
+            readBy: { $ne: socket.userId },
+          },
+          {
+            $addToSet: { readBy: socket.userId },
+          }
+        );
+        const updatedMessages = await Message.find({
+          conversationId,
+        });
+
+        console.log(
+          "READ BY DATA:",
+          updatedMessages.map((message) => ({
+            text: message.text,
+            readBy: message.readBy,
+          }))
+        );
+
+        // Notify other members that messages have been read
+        socket.to(conversationId).emit("messagesRead", {
+          conversationId,
+          userId: socket.userId,
+        });
+
+        console.log("Messages marked as read:", conversationId);
+      } catch (error) {
+        console.error("Mark messages read error:", error);
+      }
+    });
+
+
+
+
 
     // SEND MESSAGE
     socket.on("sendMessage", async (data) => {

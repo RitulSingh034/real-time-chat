@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { getSocket } from "./socket";
 import "./ChatPage.css";
@@ -12,6 +12,9 @@ function ChatPage({ selectedUser }) {
   );
   const [activeUser, setActiveUser] = useState(null);
   const [error, setError] = useState("");
+  const [typingUserId, setTypingUserId] = useState("");
+
+  const typingTimer = useRef(null);
 
   const currentUser = JSON.parse(
     localStorage.getItem("user") || "{}"
@@ -20,9 +23,7 @@ function ChatPage({ selectedUser }) {
   const currentUserId = String(
     currentUser.id || currentUser._id || ""
   );
-  console.log("CURRENT LOGGED-IN USER:", currentUser);
-  console.log("CURRENT USER ID:", currentUserId);
-  // Extract a user ID safely
+
   const getUserId = (user) => {
     if (!user) return "";
 
@@ -33,7 +34,7 @@ function ChatPage({ selectedUser }) {
     return String(user);
   };
 
-  // Create or open conversation
+  // CREATE OR OPEN CONVERSATION
   useEffect(() => {
     if (!selectedUser?._id) return;
 
@@ -43,6 +44,8 @@ function ChatPage({ selectedUser }) {
 
         setError("");
         setMessages([]);
+        setText("");
+        setTypingUserId("");
         setActiveUser(selectedUser);
 
         const response = await axios.post(
@@ -60,7 +63,7 @@ function ChatPage({ selectedUser }) {
         console.error("Conversation error:", err);
         setError(
           err.response?.data?.message ||
-            "Could not open conversation."
+          "Could not open conversation."
         );
       }
     };
@@ -68,7 +71,7 @@ function ChatPage({ selectedUser }) {
     createOrOpenConversation();
   }, [selectedUser]);
 
-  // Load messages and join conversation
+  // LOAD MESSAGES AND JOIN CONVERSATION
   useEffect(() => {
     const token = localStorage.getItem("token");
     const socket = getSocket();
@@ -76,6 +79,7 @@ function ChatPage({ selectedUser }) {
     if (!token || !socket?.connected || !conversationId) return;
 
     setMessages([]);
+    setTypingUserId("");
 
     const addMessage = (message) => {
       const messageConversationId = getUserId(
@@ -96,11 +100,35 @@ function ChatPage({ selectedUser }) {
     const handleNewMessage = (message) => addMessage(message);
     const handleMessageSent = (message) => addMessage(message);
 
+    // RECEIVE TYPING EVENT
+    const handleUserTyping = (data) => {
+      if (
+        data.conversationId !== conversationId ||
+        String(data.userId) === currentUserId
+      ) {
+        return;
+      }
+
+      setTypingUserId(String(data.userId));
+    };
+
+    // RECEIVE STOP TYPING EVENT
+    const handleUserStoppedTyping = (data) => {
+      if (data.conversationId !== conversationId) return;
+
+      setTypingUserId((previous) =>
+        previous === String(data.userId) ? "" : previous
+      );
+    };
+
     socket.on("newMessage", handleNewMessage);
     socket.on("messageSent", handleMessageSent);
+    socket.on("userTyping", handleUserTyping);
+    socket.on("userStoppedTyping", handleUserStoppedTyping);
 
-    socket.emit("joinConversation", conversationId);
-
+    socket.emit("joinConversation", conversationId, () => {
+      socket.emit("markMessagesRead", conversationId);
+    });
     let cancelled = false;
 
     const fetchMessages = async () => {
@@ -116,8 +144,7 @@ function ChatPage({ selectedUser }) {
 
         if (cancelled) return;
 
-        const fetchedMessages = response.data.messages || [];
-        setMessages(fetchedMessages);
+        setMessages(response.data.messages || []);
       } catch (err) {
         console.error("Could not fetch messages:", err);
       }
@@ -127,12 +154,41 @@ function ChatPage({ selectedUser }) {
 
     return () => {
       cancelled = true;
+
       socket.off("newMessage", handleNewMessage);
       socket.off("messageSent", handleMessageSent);
-    };
-  }, [conversationId]);
+      socket.off("userTyping", handleUserTyping);
+      socket.off("userStoppedTyping", handleUserStoppedTyping);
 
-  // Send message
+      clearTimeout(typingTimer.current);
+    };
+  }, [conversationId, currentUserId]);
+
+  // HANDLE INPUT AND TYPING EVENT
+  const handleTyping = (e) => {
+    const value = e.target.value;
+    setText(value);
+
+    const socket = getSocket();
+
+    if (!socket?.connected || !conversationId) return;
+
+    clearTimeout(typingTimer.current);
+
+    if (!value.trim()) {
+      socket.emit("stopTyping", conversationId);
+      return;
+    }
+
+    socket.emit("typing", conversationId);
+
+    // STOP TYPING AFTER 1 SECOND OF INACTIVITY
+    typingTimer.current = setTimeout(() => {
+      socket.emit("stopTyping", conversationId);
+    }, 1000);
+  };
+
+  // SEND MESSAGE
   const sendMessage = () => {
     const socket = getSocket();
 
@@ -140,15 +196,19 @@ function ChatPage({ selectedUser }) {
       return;
     }
 
+    clearTimeout(typingTimer.current);
+    socket.emit("stopTyping", conversationId);
+
     socket.emit("sendMessage", {
       conversationId,
       text: text.trim(),
     });
 
     setText("");
+    setTypingUserId("");
   };
 
-  // Logout
+  // LOGOUT
   const handleLogout = () => {
     const socket = getSocket();
 
@@ -177,7 +237,6 @@ function ChatPage({ selectedUser }) {
 
       <div className="messages-container">
         {messages.map((message) => {
-          // Use the populated MongoDB sender first
           const senderId =
             getUserId(message.sender) ||
             getUserId(message.senderId);
@@ -188,9 +247,8 @@ function ChatPage({ selectedUser }) {
           return (
             <div
               key={message._id}
-              className={`message ${
-                isOwnMessage ? "own-message" : "other-message"
-              }`}
+              className={`message ${isOwnMessage ? "own-message" : "other-message"
+                }`}
               style={{
                 alignSelf: isOwnMessage ? "flex-end" : "flex-start",
                 marginLeft: isOwnMessage ? "auto" : "0",
@@ -206,18 +264,31 @@ function ChatPage({ selectedUser }) {
               <small className="message-time">
                 {message.createdAt
                   ? new Date(message.createdAt).toLocaleTimeString(
-                      [],
-                      {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }
-                    )
+                    [],
+                    {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }
+                  )
                   : ""}
+                {isOwnMessage &&
+                  message.readBy?.some(
+                    (userId) => String(userId._id || userId) === getUserId(selectedUser)
+                  ) && (
+                    <small className="read-receipt">Seen ✓✓</small>
+                  )}
               </small>
             </div>
           );
         })}
       </div>
+
+      {/* TYPING INDICATOR */}
+      {typingUserId === getUserId(selectedUser) && (
+        <p className="typing-indicator">
+          {selectedUser?.username} is typing...
+        </p>
+      )}
 
       <form
         className="message-form"
@@ -230,7 +301,7 @@ function ChatPage({ selectedUser }) {
           type="text"
           placeholder="Type a message..."
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={handleTyping}
         />
 
         <button type="submit">Send</button>
