@@ -20,6 +20,21 @@ const messageSchema = new mongoose.Schema(
       trim: true,
       required: true,
     },
+    isEdited: {
+      type: Boolean,
+      default: false,
+    },
+    deletedFor: [
+  {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+  },
+],
+
+isDeleted: {
+  type: Boolean,
+  default: false,
+},
 
     readBy: [
       {

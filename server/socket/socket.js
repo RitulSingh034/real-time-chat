@@ -243,6 +243,83 @@ const initializeSocket = (server) => {
         });
       }
     });
+    // EDIT MESSAGE
+    socket.on("editMessage", async (data) => {
+      try {
+        const { messageId, text } = data || {};
+
+        if (
+          typeof messageId !== "string" ||
+          typeof text !== "string" ||
+          !text.trim()
+        ) {
+          return socket.emit("socketError", {
+            message: "Message ID and new text are required",
+          });
+        }
+
+        // Find message
+        const message = await Message.findById(messageId);
+
+        if (!message) {
+          return socket.emit("socketError", {
+            message: "Message not found",
+          });
+        }
+
+        // Only the sender can edit
+        if (message.sender.toString() !== socket.userId) {
+          return socket.emit("socketError", {
+            message: "You can only edit your own messages",
+          });
+        }
+
+        const conversationId = message.conversationId.toString();
+
+        // Check conversation membership
+        const conversation = await Conversation.findById(conversationId);
+
+        if (
+          !conversation ||
+          !conversation.members.some(
+            (memberId) => memberId.toString() === socket.userId
+          )
+        ) {
+          return socket.emit("socketError", {
+            message: "Access denied",
+          });
+        }
+
+        // Update message
+        message.text = text.trim();
+        message.isEdited = true;
+
+        await message.save();
+
+        const updatedMessage = {
+          _id: message._id,
+          conversationId,
+          sender: socket.userId,
+          senderId: socket.userId,
+          text: message.text,
+          isEdited: true,
+          readBy: message.readBy,
+          createdAt: message.createdAt,
+          updatedAt: message.updatedAt,
+        };
+
+        // Notify everyone in the conversation
+        io.to(conversationId).emit("messageEdited", updatedMessage);
+
+        console.log("Message edited:", message._id);
+      } catch (error) {
+        console.error("Edit message error:", error);
+
+        socket.emit("socketError", {
+          message: "Failed to edit message",
+        });
+      }
+    });
 
     // HANDLE DISCONNECTION
     socket.on("disconnect", async () => {
